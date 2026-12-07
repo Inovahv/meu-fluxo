@@ -5516,6 +5516,11 @@ function taxaEm(ct,data){
   for(const p of h){if(p.data>data)break;taxa=p.taxa;}
   return taxa;
 }
+/* Eventos com data futura não entram nos saldos até a data chegar, mas precisam
+   aparecer no histórico para poderem ser conferidos, editados ou excluídos. */
+function eventosAgendados(ct){return (ct.eventos||[]).filter(e=>e.data>HOJE).sort((a,b)=>a.data<b.data?-1:1).map(e=>({...e,futuro:true}));}
+function avisoAgendados(ct){const f=eventosAgendados(ct);if(!f.length)return '';
+  return `<div class="note" role="note" style="margin:0 0 12px"><span><b>${f.length===1?'1 registro agendado':f.length+' registros agendados'}:</b> ${f.map(e=>(e.tipo==='emprestimo'?'empréstimo de ':'recebimento de ')+fmt(e.valor)+' em '+fmtData(e.data)).join(' · ')}. Entra nos saldos na data. Para editar ou excluir, abra o histórico detalhado.</span></div>`;}
 function calcContrato(ct,ate=HOJE){
   const ev=[...ct.eventos].sort((a,b)=>a.data<b.data?-1:1);
   let principal=0,juros=0,last=ev.length?ev[0].data:ct.dataInicio;
@@ -5688,6 +5693,7 @@ function renderDetalheContrato(){
       <button class="btn btn-sm btn-ghost" id="ctFechar">Fechar</button></div>
     <div class="card-pad">
       ${historicoTaxaTxt}
+      ${avisoAgendados(ct)}
       <div class="kpi-row scroller" style="margin-bottom:14px">
         <div class="kpi k-brand"><div class="kpi-label">Principal</div><div class="kpi-value">${fmt(r.tot.principal)}</div></div>
         <div class="kpi k-pos"><div class="kpi-label">Recebido</div><div class="kpi-value">${fmt(r.tot.recebido)}</div></div>
@@ -5696,14 +5702,14 @@ function renderDetalheContrato(){
       </div>
       <button type="button" class="btn btn-ghost btn-sm" id="histToggle" aria-expanded="${EMP.historicoAberto?'true':'false'}" aria-controls="histBody" style="gap:8px;margin:6px 0 8px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex:none;transition:transform .15s;transform:rotate(${EMP.historicoAberto?90:0}deg)"><path d="M9 6l6 6-6 6"/></svg>
-        <h3>Histórico detalhado <span class="tiny muted" style="font-weight:400">(${r.hist.length} ${r.hist.length===1?'registro':'registros'})</span></h3></button>
+        <h3>Histórico detalhado <span class="tiny muted" style="font-weight:400">(${r.hist.length} ${r.hist.length===1?'registro':'registros'}${eventosAgendados(ct).length?' · '+eventosAgendados(ct).length+' agendado'+(eventosAgendados(ct).length>1?'s':''):''})</span></h3></button>
       <div id="histBody" class="${EMP.historicoAberto?'':'hide'}">
       <div class="table-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Evento</th><th class="r">Valor</th>
         <th class="r">Juros pagos</th><th class="r">Amortização</th><th class="r">Saldo após</th><th>Observação</th><th class="r">Ações</th></tr></thead>
-        <tbody>${r.hist.map(h=>`<tr><td>${fmtData(h.data)}</td>
-          <td>${h.tipo==='emprestimo'?'<span class="tag">Valor emprestado</span>':'<span class="tag ok">Pagamento recebido</span>'}</td>
+        <tbody>${[...r.hist,...eventosAgendados(ct)].map(h=>`<tr${h.futuro?' class="evt-agendado"':''}><td>${fmtData(h.data)}</td>
+          <td>${h.futuro?'<span class="tag fut">'+(h.tipo==='emprestimo'?'Empréstimo agendado':'Recebimento agendado')+'</span>':(h.tipo==='emprestimo'?'<span class="tag">Valor emprestado</span>':'<span class="tag ok">Pagamento recebido</span>')}</td>
           <td class="r money">${fmt(h.valor)}</td><td class="r money">${h.jurosPagos?fmt(h.jurosPagos):'—'}</td>
-          <td class="r money">${h.amort?fmt(h.amort):'—'}</td><td class="r money"><b>${fmt(h.saldo)}</b></td>
+          <td class="r money">${h.amort?fmt(h.amort):'—'}</td><td class="r money">${h.futuro?'<span class="tiny muted">conta a partir de '+fmtData(h.data)+'</span>':'<b>'+fmt(h.saldo)+'</b>'}</td>
           <td>${esc(h.observacao||'—')}</td>
           <td class="r"><button class="icon-btn-sm" data-evtacoes="${h.id}" aria-haspopup="true" aria-expanded="false" aria-label="Mais ações do registro de ${fmtData(h.data)}">${SVG_MAIS}</button></td></tr>`).join('')}</tbody></table></div>
       </div>
