@@ -4,7 +4,7 @@
    - NUNCA armazenar em cache os dados privados (chamadas à API do Supabase).
    - Buscar sempre a versão nova quando houver rede, com queda para o cache.
    Ao publicar uma nova versão do app, altere VERSION para forçar a atualização. */
-const VERSION = 'v4.5.0';
+const VERSION = 'v4.5.1';
 const CACHE = 'orion-' + VERSION;
 
 /* Casca essencial (mesma origem). start_url "." resolve para a pasta do app. */
