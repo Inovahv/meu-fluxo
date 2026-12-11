@@ -4,14 +4,13 @@
    - NUNCA armazenar em cache os dados privados (chamadas à API do Supabase).
    - Buscar sempre a versão nova quando houver rede, com queda para o cache.
    Ao publicar uma nova versão do app, altere VERSION para forçar a atualização. */
-const VERSION = 'v4.3.0';
+const VERSION = 'v4.4.0';
 const CACHE = 'orion-' + VERSION;
 
 /* Casca essencial (mesma origem). start_url "." resolve para a pasta do app. */
 const CORE = [
   './',
   './index.html',
-  './v3.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -60,13 +59,12 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((r) => {
-          // guarda cada página no próprio endereço (index = versão nova, v3.html = clássica)
+          // só a versão oficial (index) fica guardada para abrir sem internet
           const copy = r.clone();
-          const chave = /\/v3\.html$/.test(url.pathname) ? './v3.html' : './index.html';
-          if (r.ok) caches.open(CACHE).then((c) => c.put(chave, copy)).catch(() => {});
+          if (r.ok && !/\/v3\.html$/.test(url.pathname)) caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {});
           return r;
         })
-        .catch(() => caches.match(/\/v3\.html$/.test(url.pathname) ? './v3.html' : './index.html').then((r) => r || caches.match('./')))
+        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
     );
     return;
   }
